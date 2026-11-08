@@ -25,3 +25,5 @@ tools/__pycache__/
 app/src/debug/assets/decoder-samples/*.mkv
 third_party/ffmpeg/.downloads/
 app/.cxx/
+
+.DS_Store
