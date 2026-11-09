@@ -6,7 +6,7 @@
 
 <p align="center">开源 KTV 点唱应用的安卓手机移植：手机点唱 · 本机播放 · DLNA 投屏</p>
 
-<p align="center">三 Tab 界面 · 歌曲搜索 · 点播队列 · 下载管理 · 电视投屏</p>
+<p align="center">三 Tab 界面 · 歌曲搜索 · 点播队列 · 下载管理 · 电视投屏 · 五套皮肤主题</p>
 
 ## 项目说明
 
@@ -23,6 +23,7 @@
 | 搜歌 | 歌曲/歌手双维度、实时搜索、单页 500 首滚动、本地已下载优先、歌手详情页 |
 | 已点 | 点任意首立即切唱并置顶、置顶↑/删除×、下载中条目带进度线 |
 | 投屏 | DLNA 投到电视（自动发现、断开续投、切歌无缝续投） |
+| 皮肤 | 暗夜黑 / 阳光亮丽 / 日落紫 / 海洋蓝 / 樱花粉，每套专属渐变背景，设置面板一键切换，重启保留 |
 | 设置 | i歌霸账号、声音、保存位置、预留空间、自动删歌 |
 
 ## 界面截图
@@ -44,9 +45,20 @@
   <img src="docs/images/10-settings.png" width="270" alt="设置面板">
 </p>
 
+## 皮肤主题
+
+内置五套皮肤（含默认「暗夜黑」），每套自带专属渐变背景与配色，设置面板一键切换、重启保留：
+
+<p align="center">
+  <img src="docs/images/themes/sunny-remote.png" width="240" alt="阳光亮丽">
+  <img src="docs/images/themes/purple-remote.png" width="240" alt="日落紫">
+  <img src="docs/images/themes/blue-remote.png" width="240" alt="海洋蓝">
+  <img src="docs/images/themes/pink-remote.png" width="240" alt="樱花粉">
+</p>
+
 ## 技术文档
 
-完整的移植改造说明与 **11 个实战技术坑复盘**（荣耀 MagicOS 红闪三层根因、DLNA 投屏五层连环坑、TV 浮层异物、双音轨引擎废弃重建等）见：
+完整的移植改造说明、**11 个实战技术坑复盘**（荣耀 MagicOS 红闪三层根因、DLNA 投屏五层连环坑、TV 浮层异物、双音轨引擎废弃重建等）与**皮肤系统实现说明**见：
 
 **[docs/PHONE-PORTING-GUIDE.md](docs/PHONE-PORTING-GUIDE.md)**
 

@@ -10493,12 +10493,63 @@ class MainActivity : AppCompatActivity() {
     // 旧布局 id 全部保留（编译期符号与旧逻辑引用），本模块以独立壳层挂在 layout_root。
     // ========================================================================
 
-    private val mobileBg = 0xFF0B0B0B.toInt()
-    private val mobileSurface = 0xFF171717.toInt()
-    private val mobileSoft = 0xFF232323.toInt()
-    private val mobileAccent = 0xFFE62E1E.toInt()
-    private val mobileWhite = 0xFFFFFFFF.toInt()
-    private val mobileMutedColor = 0xFFB3B3B3.toInt()
+    // 主题色板：多套皮肤，设置面板可选；壳层背景为每套专属渐变
+    private var mobileBg = 0xFF0B0B0B.toInt()
+    private var mobileSurface = 0xFF171717.toInt()
+    private var mobileSoft = 0xFF232323.toInt()
+    private var mobileAccent = 0xFFE62E1E.toInt()
+    private var mobileWhite = 0xFFFFFFFF.toInt()
+    private var mobileMutedColor = 0xFFB3B3B3.toInt()
+    // 分隔线与幽灵底：亮色主题下透明白线几乎不可见，需随主题替换
+    private var mobileDivider = 0x26FFFFFF
+    private var mobileGhost = 0x22FFFFFF.toInt()
+
+    /** 皮肤定义：渐变双色底 + 卡片/软底/主色/文字/次文字/分隔线。 */
+    private class MobileThemeSpec(
+        val label: String, val bgTop: Int, val bgBottom: Int,
+        val surface: Int, val soft: Int, val accent: Int,
+        val fg: Int, val muted: Int, val divider: Int, val ghost: Int,
+    )
+
+    private val mobileThemes = listOf(
+        MobileThemeSpec("暗夜黑", 0xFF0B0B0B.toInt(), 0xFF0B0B0B.toInt(),
+            0xFF171717.toInt(), 0xFF232323.toInt(), 0xFFE62E1E.toInt(),
+            0xFFFFFFFF.toInt(), 0xFFB3B3B3.toInt(), 0x26FFFFFF, 0x22FFFFFF.toInt()),
+        MobileThemeSpec("阳光亮丽", 0xFFFFFAF0.toInt(), 0xFFFFECD4.toInt(),
+            0xFFFFFFFF.toInt(), 0xFFFFE3C0.toInt(), 0xFFFF8F00.toInt(),
+            0xFF33261A.toInt(), 0xFFA08872.toInt(), 0x16000000, 0x12000000.toInt()),
+        MobileThemeSpec("日落紫", 0xFF331A5C.toInt(), 0xFF1A0F33.toInt(),
+            0xFF3B2358.toInt(), 0xFF4A2C6C.toInt(), 0xFFC58BFF.toInt(),
+            0xFFF3EFFF.toInt(), 0xFFB8A6D9.toInt(), 0x30FFFFFF, 0x28FFFFFF.toInt()),
+        MobileThemeSpec("海洋蓝", 0xFF0B2440.toInt(), 0xFF071A2E.toInt(),
+            0xFF123255.toInt(), 0xFF1A4066.toInt(), 0xFF4DD0E1.toInt(),
+            0xFFE6F4FB.toInt(), 0xFF9DB8CC.toInt(), 0x2BFFFFFF, 0x22FFFFFF.toInt()),
+        MobileThemeSpec("樱花粉", 0xFFFFF2F6.toInt(), 0xFFFFDFE9.toInt(),
+            0xFFFFFFFF.toInt(), 0xFFFFD3E0.toInt(), 0xFFFF4081.toInt(),
+            0xFF3A2130.toInt(), 0xFFB08E9E.toInt(), 0x18000000, 0x14000000.toInt()),
+    )
+    private var mobileThemeIndex = 0
+
+    /** 应用指定皮肤色板；调用后需重建壳层生效。 */
+    private fun applyMobileTheme(index: Int) {
+        mobileThemeIndex = index.coerceIn(0, mobileThemes.size - 1)
+        val spec = mobileThemes[mobileThemeIndex]
+        mobileBg = spec.bgBottom
+        mobileSurface = spec.surface
+        mobileSoft = spec.soft
+        mobileAccent = spec.accent
+        mobileWhite = spec.fg
+        mobileMutedColor = spec.muted
+        mobileDivider = spec.divider
+        mobileGhost = spec.ghost
+    }
+
+    /** 壳层背景：皮肤专属渐变（纯色主题退化为纯色）。 */
+    private fun mobileBackgroundDrawable(): android.graphics.drawable.Drawable {
+        val spec = mobileThemes[mobileThemeIndex]
+        if (spec.bgTop == spec.bgBottom) return android.graphics.drawable.ColorDrawable(spec.bgTop)
+        return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(spec.bgTop, spec.bgBottom))
+    }
 
     private var mobileShell: FrameLayout? = null
     private var mobileHeaderBadge: TextView? = null
@@ -10597,9 +10648,62 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** 皮肤选择弹窗：五套主题（含渐变背景）一选即换。 */
+    private fun mobileShowThemePicker() {
+        val labels = mobileThemes.map { it.label }.toTypedArray()
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("选择皮肤")
+            .setItems(labels) { _, which ->
+                if (which != mobileThemeIndex) {
+                    prefs()?.edit()?.putString("mobile_theme", which.toString())?.apply()
+                    applyMobileTheme(which)
+                    mobileRebuildShell()
+                }
+            }
+            .create()
+        dialog.show()
+        dialog.window?.decorView?.let { TvFocusStyler.disablePlatformHighlightTree(it) }
+    }
+
+    /** 切换皮肤：持久化 → 应用色板 → 重建壳层 → 回到当前页。 */
+    private fun mobileSetTheme(index: Int) {
+        prefs()?.edit()?.putString("mobile_theme", index.toString())?.apply()
+        applyMobileTheme(index)
+        mobileRebuildShell()
+    }
+
+    /** 主题切换后重建手机壳层：所有视图成员重建；数据（队列/搜索/下载）从源重读。 */
+    private fun mobileRebuildShell() {
+        val page = mobileCurrentPage
+        val shell = mobileShell ?: return
+        runCatching { (shell.parent as? ViewGroup)?.removeView(shell) }
+        mobileShell = null
+        mobileHeaderBadge = null; mobileNavBadge = null
+        mobilePageRemote = null; mobilePageSearch = null; mobilePageQueue = null
+        mobileNavTabs.clear()
+        mobileHeroHost = null; mobileHeroState = null; mobileHeroTitle = null
+        mobileHeroArtist = null; mobileHeroTime = null; mobileHeroSeek = null
+        mobilePlayPauseBtn = null; mobileVocalAcc = null; mobileVocalOri = null
+        mobileMusicSeek = null; mobileMusicOut = null; mobileMicSeek = null; mobileMicOut = null
+        mobileNextText = null
+        mobileSearchField = null; mobileSearchTabSong = null; mobileSearchTabSinger = null
+        mobileSearchHead = null; mobileSearchCount = null; mobileSearchList = null
+        mobileSearchBack = null; mobileSingerList = null; mobileLocalCatalogButton = null
+        mobileQueueCount = null; mobileQueueList = null; mobileQueueEmpty = null
+        mobileSettingsPanel = null; mobileSettingsAccountDesc = null
+        mobileSettingsAutoDeleteDesc = null; mobileSettingsAutoDeleteBtn = null
+        mobileLastSettingsDesc = null; mobileLastSettingsActionBtn = null
+        mobileSearchAdapter = null; mobileQueueAdapter = null
+        mobileLastSearchStamp = ""; mobileLastQueueStamp = ""; mobileLastSingerStamp = ""
+        mobileLastBadge = -1; mobileVocalUiOriginal = null
+        installMobileShell()
+        mobileTab(page)
+    }
+
     /** 挂载手机版三 Tab 壳层；由 onCreate 在 initTvLayout() 之后调用。 */
     private fun installMobileShell() {
         if (mobileShell != null) return
+        applyMobileTheme(prefs()?.getString("mobile_theme", "0")?.toIntOrNull() ?: 0)
         val root = playerLayerRoot ?: return
         mobileShellActive = true
         val contentFrame = findViewById<FrameLayout?>(R.id.content_frame)
@@ -10608,7 +10712,7 @@ class MainActivity : AppCompatActivity() {
             .forEach { id -> findViewById<View?>(id)?.visibility = View.GONE }
         contentFrame?.visibility = View.GONE
 
-        val shell = FrameLayout(this).apply { setBackgroundColor(mobileBg) }
+        val shell = FrameLayout(this).apply { background = mobileBackgroundDrawable() }
         // 成员引用必须同步赋值：设置面板/全屏壳层隐藏等都依赖 mobileShell 判空使用
         mobileShell = shell
         val header = mobileBuildHeader()
@@ -11074,7 +11178,7 @@ class MainActivity : AppCompatActivity() {
         page.addView(listHead, LinearLayout.LayoutParams(-1, -2))
 
         mobileSearchList = ListView(this).apply {
-            divider = ColorDrawable(0x26FFFFFF)
+            divider = ColorDrawable(mobileDivider)
             dividerHeight = 1
             cacheColorHint = 0x00000000
             // 禁边缘滚动光晕：MagicOS 的 overscroll 光晕为红色，点首/尾行带微滑动时整片红闪
@@ -11089,7 +11193,7 @@ class MainActivity : AppCompatActivity() {
 
         // 歌手列表（searchScope=singer 时显示，与歌曲列表互斥）
         mobileSingerList = ListView(this).apply {
-            divider = ColorDrawable(0x26FFFFFF)
+            divider = ColorDrawable(mobileDivider)
             dividerHeight = 1
             cacheColorHint = 0x00000000
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -11151,7 +11255,7 @@ class MainActivity : AppCompatActivity() {
         page.addView(mobileQueueEmpty, LinearLayout.LayoutParams(-1, 0, 1f))
 
         mobileQueueList = ListView(this).apply {
-            divider = ColorDrawable(0x26FFFFFF)
+            divider = ColorDrawable(mobileDivider)
             dividerHeight = 1
             cacheColorHint = 0x00000000
             // 禁边缘滚动光晕：MagicOS 的 overscroll 光晕为红色，点首/尾行带微滑动时整片红闪
@@ -11440,7 +11544,7 @@ class MainActivity : AppCompatActivity() {
                     text = actionText ?: ""; setTextColor(mobileAccent); textSize = 12f
                     gravity = Gravity.CENTER
                     setPadding(dp(10), 0, dp(10), 0)
-                    background = mobileRound(0x22FFFFFF.toInt(), 14)
+                    background = mobileRound(mobileGhost, 14)
                     setOnClickListener { action() }
                 }
                 row.addView(btn, LinearLayout.LayoutParams(-2, dp(30)).apply { marginStart = dp(8) })
@@ -11475,6 +11579,9 @@ class MainActivity : AppCompatActivity() {
         }
         mobileSettingsAutoDeleteDesc = mobileLastSettingsDesc
         mobileSettingsAutoDeleteBtn = mobileLastSettingsActionBtn
+        row("☀", "皮肤", mobileThemes.joinToString(" / ") { it.label }, mobileThemes[mobileThemeIndex].label) {
+            mobileShowThemePicker()
+        }
         row("ℹ", "关于麦动 KTV", "开源点唱 · 手机版", "查看") { showAboutDialog() }
 
         scroll.addView(list)

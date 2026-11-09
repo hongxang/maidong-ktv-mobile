@@ -17,7 +17,7 @@
 | 搜歌 | 歌曲/歌手双维度；搜索框实时搜索；500 首/页滚动浏览；本地优先；歌手详情页 |
 | 已点 | 已点队列（点击任意首立即切唱并置顶）、置顶↑/删除×、下载中条目带进度线 |
 
-另含：**DLNA 投屏**（投到电视，含断开/切歌续投）、**设置面板**（账号/声音/存储/自动删歌）、**本地曲库模式**（含删除确认弹窗）。
+另含：**DLNA 投屏**（投到电视，含断开/切歌续投）、**皮肤系统**（五套主题 + 渐变背景，设置面板一键切换、重启保留）、**设置面板**（账号/声音/存储/自动删歌）、**本地曲库模式**（含删除确认弹窗）。
 
 ![遥控页-正在演唱](images/01-remote-playing.png)
 
@@ -149,7 +149,37 @@ if (embeddedDualTrackMode && currentVocalPath == path && embeddedVocalEngine != 
 
 ---
 
-## 三、构建说明
+## 三、皮肤系统（五套主题 + 渐变背景）
+
+手机版内置五套皮肤：**暗夜黑**（默认）、**阳光亮丽**、**日落紫**、**海洋蓝**、**樱花粉**，每套自带专属渐变背景，设置面板一键切换、重启保留。
+
+### 实现要点
+
+- **主题定义**：`MobileThemeSpec`（label + 渐变双色底 bgTop/bgBottom + 卡片 surface / 软底 soft / 主色 accent / 文字 fg / 次文字 muted / 分隔线 divider / 幽灵底 ghost），五套规格集中在 `mobileThemes` 列表——新增皮肤只需追加一个 Spec。
+- **色板变量**：手机壳层全部为程序化构建（无 XML 布局），所有颜色都走运行时色板变量（`mobileBg` / `mobileSurface` / `mobileSoft` / `mobileAccent` / `mobileWhite` / `mobileMutedColor` / `mobileDivider` / `mobileGhost`），`applyMobileTheme(index)` 一次赋值即可整体换色。
+- **渐变背景**：`mobileBackgroundDrawable()` 用 `GradientDrawable(TOP_BOTTOM, [bgTop, bgBottom])` 生成皮肤专属渐变；纯色主题（bgTop == bgBottom）退化为纯色。
+- **切换与生效**：设置面板 → `mobileShowThemePicker()`（普通 AlertDialog，弹窗 decorView 过 `TvFocusStyler.disablePlatformHighlightTree` 禁掉厂商红涟漪）→ 写入 SharedPreferences 键 `mobile_theme` → `applyMobileTheme` → `mobileRebuildShell()` 整壳重建。
+- **为什么整壳重建**：所有 View 在构建时就固化了色板颜色，逐个反查刷新既易漏又繁琐；直接复用既有的壳层重建链路（成员清空 → `installMobileShell()` 重读数据重建）最可靠。启动时 `installMobileShell()` 从 prefs 读回皮肤，实现重启保留。
+
+各主题预览（遥控页 / 已点页，模拟器实测）：
+
+<p align="center">
+  <img src="images/themes/sunny-remote.png" width="230" alt="阳光亮丽-遥控页">
+  <img src="images/themes/purple-remote.png" width="230" alt="日落紫-遥控页">
+  <img src="images/themes/blue-remote.png" width="230" alt="海洋蓝-遥控页">
+  <img src="images/themes/pink-remote.png" width="230" alt="樱花粉-遥控页">
+</p>
+
+<p align="center">
+  <img src="images/themes/sunny-queue.png" width="230" alt="阳光亮丽-已点页">
+  <img src="images/themes/purple-queue.png" width="230" alt="日落紫-已点页">
+  <img src="images/themes/blue-queue.png" width="230" alt="海洋蓝-已点页">
+  <img src="images/themes/pink-queue.png" width="230" alt="樱花粉-已点页">
+</p>
+
+---
+
+## 四、构建说明
 
 ```bash
 # 环境要求：JDK 17 + Android SDK（含 NDK）
@@ -160,7 +190,7 @@ source android-dev-tools/android-env.sh
 
 设备安装：`adb install -r app-release.apk`（包名 `com.local.ktv.mobile`）。
 
-## 四、目录速览
+## 五、目录速览
 
 ```
 app/src/main/java/com/local/ktv/
@@ -172,7 +202,7 @@ app/src/main/java/com/local/ktv/
 └── player/KtvPlaybackEngine.kt  # 播放引擎封装（ExoPlayer/FFmpeg 双内核）
 ```
 
-## 五、与上游的同步
+## 六、与上游的同步
 
 - 上游仅发布 TV 形态；本仓库的 `origin` 指向 Gitee 上游，手机版改动集中可辨认（壳层 + 投屏 + gate 判断），与上游 TV 逻辑解耦，同步上游版本时冲突面小。
 - 版本号跟随上游（当前 2.1.9），不自行起号。
