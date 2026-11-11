@@ -1,0 +1,799 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  麦动KTV 手机版主界面（竖屏）
+    - 顶部: logo + 搜索条 + 已点 + 调音（原唱/切歌/暂停/重唱集中在全屏播放器内，此处保留 id 但隐藏）
+    - 首页: 顶部海报大卡 + 金刚区宫格 + 快捷卡。无播放窗：点歌后转横屏全屏播放（代码切 SENSOR_LANDSCAPE）。
+    - 点歌子页: 上部键盘搜索、下部歌曲列表，纵向堆叠。
+    - 底部: 猜你想唱 + 扫码点歌 + 设置 + 退出。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/layout_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_app">
+
+    <!-- ============== 顶部状态栏 ============== -->
+    <LinearLayout
+        android:id="@+id/top_bar"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_gravity="top"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="14dp"
+        android:paddingEnd="12dp"
+        android:background="@drawable/bg_top_bar">
+
+        <ImageView
+            android:id="@+id/text_logo"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:contentDescription="麦动"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ktv_logo" />
+
+        <TextView
+            android:id="@+id/top_brand_name"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginStart="6dp"
+            android:gravity="center_vertical"
+            android:text="麦动"
+            android:textColor="#FFFFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <!-- 搜索条（拉宽成影视首页搜索框样式） -->
+        <TextView
+            android:id="@+id/btn_top_search"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/bg_btn_top_search"
+            android:gravity="center_vertical"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:text="⌕  搜索歌曲 / 歌手"
+            android:textColor="#CCFFFFFF"
+            android:textSize="13sp" />
+
+        <!-- 已点数量 -->
+        <LinearLayout
+            android:id="@+id/btn_top_order"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:background="@drawable/bg_btn_top_action"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="10dp">
+
+            <TextView
+                android:id="@+id/text_top_order_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:drawableStart="@drawable/ott_ic_ctrl_orderlist"
+                android:drawablePadding="4dp"
+                android:text="已点"
+                android:textColor="#FFFFFFFF"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/text_top_order_badge"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginStart="5dp"
+                android:background="@drawable/bg_badge_red"
+                android:gravity="center"
+                android:text="0"
+                android:textColor="#FFFFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 调音 -->
+        <TextView
+            android:id="@+id/btn_top_tone"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_btn_top_action"
+            android:gravity="center_vertical"
+            android:paddingStart="8dp"
+            android:paddingEnd="10dp"
+            android:drawableStart="@drawable/ott_ic_ctrl_volume"
+            android:drawablePadding="4dp"
+            android:text="调音"
+            android:textColor="#FFFFFFFF"
+            android:textSize="12sp" />
+
+        <!-- 播放控制在手机版集中于全屏播放器；保留 id 供代码绑定 -->
+        <TextView
+            android:id="@+id/btn_top_vocal"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone"
+            android:text="原唱" />
+        <TextView
+            android:id="@+id/btn_top_next"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone"
+            android:text="切歌" />
+        <TextView
+            android:id="@+id/btn_top_pause"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone"
+            android:text="暂停" />
+        <TextView
+            android:id="@+id/btn_top_replay"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone"
+            android:text="重唱" />
+    </LinearLayout>
+
+    <!-- ============== 底部控制栏（四等宽，影视风底 Tab） ============== -->
+    <LinearLayout
+        android:id="@+id/bottom_bar"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:background="@drawable/bg_bottom_bar">
+
+        <TextView
+            android:id="@+id/btn_bottom_guess"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="5dp"
+            android:background="@drawable/bg_btn_guess"
+            android:gravity="center"
+            android:text="💗 猜你想唱"
+            android:textColor="#FFFFFFFF"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/btn_bottom_mobile_order"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone"
+            android:text="▣ 扫码点歌" />
+
+        <TextView
+            android:id="@+id/btn_bottom_settings"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="5dp"
+            android:background="@drawable/bg_btn_glass"
+            android:gravity="center"
+            android:text="⚙ 设置"
+            android:textColor="#FFFFFFFF"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/btn_bottom_exit"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_btn_glass"
+            android:gravity="center"
+            android:text="↩ 退出"
+            android:textColor="#FFFFFFFF"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- ============== 主体内容 ============== -->
+    <FrameLayout
+        android:id="@+id/content_frame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="56dp"
+        android:layout_marginBottom="56dp">
+
+        <!-- ============== 首页（竖屏影视风：海报大卡 + 金刚区 + 快捷卡，无播放窗） ============== -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/home_layout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="16dp">
+
+                <!-- 顶部海报大卡 -->
+                <FrameLayout
+                    android:id="@+id/home_poster_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="168dp"
+                    android:background="@drawable/home_banner_0">
+
+                    <TextView
+                        android:id="@+id/text_poster_page"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="bottom|end"
+                        android:layout_marginEnd="10dp"
+                        android:layout_marginBottom="10dp"
+                        android:background="#80000000"
+                        android:gravity="center"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:paddingTop="2dp"
+                        android:paddingBottom="2dp"
+                        android:text=""
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="12sp" />
+                </FrameLayout>
+
+                <!-- 手机版隐藏播放窗锚点：id 供代码引用（编译期符号），GONE 且 0 尺寸 = 首页无播放窗 -->
+                <FrameLayout
+                    android:id="@+id/home_player_container"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:visibility="gone">
+
+                    <com.local.ktv.player.KtvVideoView
+                        android:id="@+id/home_video_background"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+
+                    <com.local.ktv.LoopingStatusTextView
+                        android:id="@+id/home_player_song_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text=""
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/home_player_song_singer"
+                        android:layout_width="1dp"
+                        android:layout_height="1dp"
+                        android:text=""
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <!-- 金刚区：四宫格 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/home_card_rank"
+                        android:layout_width="0dp"
+                        android:layout_height="88dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="5dp"
+                        android:background="@drawable/home_card_rank"
+                        android:gravity="bottom|start"
+                        android:padding="10dp"
+                        android:text="排行榜"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/home_card_song"
+                        android:layout_width="0dp"
+                        android:layout_height="88dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="5dp"
+                        android:background="@drawable/home_card_song"
+                        android:gravity="bottom|start"
+                        android:padding="10dp"
+                        android:text="歌名"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/home_card_singer"
+                        android:layout_width="0dp"
+                        android:layout_height="88dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="5dp"
+                        android:background="@drawable/home_card_singer"
+                        android:gravity="bottom|start"
+                        android:padding="10dp"
+                        android:text="歌星"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/home_card_local"
+                        android:layout_width="0dp"
+                        android:layout_height="88dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/home_card_local"
+                        android:gravity="bottom|start"
+                        android:padding="10dp"
+                        android:text="本地"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 快捷区：三卡横排 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/home_card_regular"
+                        android:layout_width="0dp"
+                        android:layout_height="72dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/home_card_regular"
+                        android:gravity="bottom|start"
+                        android:padding="10dp"
+                        android:text="常唱"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/home_card_favorite"
+                        android:layout_width="0dp"
+                        android:layout_height="72dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/home_card_favorite"
+                        android:gravity="bottom|start"
+                        android:padding="10dp"
+                        android:text="收藏"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/home_card_category"
+                        android:layout_width="0dp"
+                        android:layout_height="72dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/home_card_category"
+                        android:gravity="bottom|start"
+                        android:padding="10dp"
+                        android:text="分类"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- ============== 点歌子页（竖屏：上键盘搜索、下列表） ============== -->
+        <LinearLayout
+            android:id="@+id/main_layout"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:paddingStart="12dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="10dp"
+            android:visibility="gone">
+
+            <!-- 上部：键盘搜索区（含隐藏的子页播放窗锚点，点歌即转全屏横屏） -->
+            <LinearLayout
+                android:id="@+id/left_column"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- 手机版搜索框：点击弹出系统输入法直接打字（TV 字母键盘已隐藏） -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="42dp"
+                    android:layout_marginBottom="8dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <EditText
+                        android:id="@+id/search_input"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_input_text"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="10dp"
+                        android:textColor="#FFF"
+                        android:textColorHint="#80FFFFFF"
+                        android:textSize="14sp"
+                        android:hint="搜索歌曲 / 歌手，点击输入"
+                        android:imeOptions="actionSearch"
+                        android:singleLine="true" />
+
+                    <TextView
+                        android:id="@+id/btn_do_search"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <!-- 子页播放窗锚点：手机版不显示（点歌直接进全屏），保留 id 供代码引用 -->
+                <FrameLayout
+                    android:id="@+id/player_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:visibility="gone">
+
+                    <com.local.ktv.player.KtvVideoView
+                        android:id="@+id/video_background"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+
+                    <LinearLayout
+                        android:id="@+id/player_info_overlay"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="bottom"
+                        android:orientation="vertical"
+                        android:padding="10dp"
+                        android:background="#CC0D0A1A"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/player_song_title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="未播放"
+                            android:textColor="#FFE363"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/player_song_singer"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text=""
+                            android:textColor="#B3E0E0E0"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <!-- 下载进度覆盖 -->
+                    <LinearLayout
+                        android:id="@+id/download_progress_container"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:orientation="vertical"
+                        android:padding="16dp"
+                        android:background="#DD1A1030"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/text_download_status"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:text="下载中..."
+                            android:textColor="#FF27CCA4"
+                            android:textSize="14sp" />
+
+                        <ProgressBar
+                            android:id="@+id/download_progress_bar"
+                            style="@android:style/Widget.ProgressBar.Horizontal"
+                            android:layout_width="match_parent"
+                            android:layout_height="4dp"
+                            android:layout_marginTop="8dp"
+                            android:max="100"
+                            android:progress="0" />
+
+                        <TextView
+                            android:id="@+id/text_download_speed"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:text=""
+                            android:textColor="#99E0E0E0"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </FrameLayout>
+
+                <!-- TV 遗留键盘区：手机版隐藏（0dp+GONE，代码调 VISIBLE 也无可见高度）；id 保留供编译与代码引用 -->
+                <LinearLayout
+                    android:id="@+id/keyboard_area"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:visibility="gone"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/key_backspace"
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:visibility="gone"
+                            android:text="←" />
+
+                        <TextView
+                            android:id="@+id/key_clear"
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:visibility="gone"
+                            android:text="×" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/key_abc"
+                                android:layout_width="0dp"
+                                android:layout_height="0dp"
+                                android:visibility="gone"
+                                android:text="ABC" />
+
+                            <TextView
+                                android:id="@+id/key_123"
+                                android:layout_width="0dp"
+                                android:layout_height="0dp"
+                                android:visibility="gone"
+                                android:text="手写" />
+
+                            <TextView
+                                android:id="@+id/key_space"
+                                android:layout_width="0dp"
+                                android:layout_height="0dp"
+                                android:visibility="gone"
+                                android:text="系统" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/keyboard_grid"
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:orientation="vertical" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <GridLayout
+                    android:id="@+id/rank_category_grid"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:alignmentMode="alignMargins"
+                    android:columnCount="3"
+                    android:rowCount="3"
+                    android:paddingTop="10dp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- 下部：歌曲列表区 -->
+            <LinearLayout
+                android:id="@+id/right_column"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:id="@+id/sub_controls_spacer"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp">
+                    <LinearLayout
+                        android:id="@+id/pagination_bar"
+                        android:layout_width="match_parent"
+                        android:layout_height="32dp"
+                        android:layout_gravity="bottom"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:background="@drawable/bg_left_header">
+                        <com.local.ktv.LoopingStatusTextView
+                            android:id="@+id/text_current_song_tip"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:singleLine="true"
+                            android:ellipsize="none"
+                            android:text="当前：未播放    下一首：无"
+                            android:textColor="#FFE0E0FF"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </FrameLayout>
+
+                <!-- 面包屑 + Tab + 返回 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="34dp"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:background="@drawable/bg_top_navigation">
+
+                    <LinearLayout
+                        android:id="@+id/breadcrumb_container"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/breadcrumb_home"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="‹ 主页"
+                            android:textColor="#FF27CCA4"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/breadcrumb_current"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:text=""
+                            android:textColor="#FFF"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:id="@+id/tab_container"
+                            android:layout_width="wrap_content"
+                            android:layout_height="match_parent"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal" />
+
+                        <TextView
+                            android:id="@+id/text_brand_right"
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:visibility="gone"
+                            android:text="麦动"
+                            android:textColor="#FFFFD56B"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btn_back"
+                            android:layout_width="wrap_content"
+                            android:layout_height="match_parent"
+                            android:layout_marginStart="10dp"
+                            android:background="@drawable/bg_btn_back"
+                            android:gravity="center_vertical"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp"
+                            android:text="↩ 返回"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 二级分类(语种)筛选 -->
+                <HorizontalScrollView
+                    android:id="@+id/sub_category_scroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="30dp"
+                    android:layout_marginTop="8dp"
+                    android:scrollbars="none"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:id="@+id/category_list"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp" />
+                </HorizontalScrollView>
+
+                <!-- 歌曲列表 -->
+                <ListView
+                    android:id="@+id/song_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_song_list"
+                    android:divider="#22FFFFFF"
+                    android:dividerHeight="1dp"
+                    android:padding="6dp"
+                    android:scrollbars="vertical"
+                    android:cacheColorHint="#00000000"
+                    android:descendantFocusability="afterDescendants"
+                    android:listSelector="@android:color/transparent" />
+
+                <!-- 底部分页 -->
+                <LinearLayout
+                    android:id="@+id/browse_pagination"
+                    android:layout_width="match_parent"
+                    android:layout_height="30dp"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:background="@drawable/bg_bottom_navigation">
+
+                    <TextView
+                        android:id="@+id/text_page_info"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="1 / 1"
+                        android:textColor="#FFE0E0FF"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/btn_prev_page"
+                        android:layout_width="76dp"
+                        android:layout_height="30dp"
+                        android:gravity="center"
+                        android:background="@drawable/bg_btn_pager"
+                        android:text="上一页"
+                        android:textColor="#FFF"
+                        android:textSize="12sp"
+                        android:layout_marginEnd="8dp" />
+
+                    <TextView
+                        android:id="@+id/btn_next_page"
+                        android:layout_width="76dp"
+                        android:layout_height="30dp"
+                        android:gravity="center"
+                        android:background="@drawable/bg_btn_pager"
+                        android:text="下一页"
+                        android:textColor="#FFF"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- ============== 通用弹窗遮罩 ============== -->
+    <View
+        android:id="@+id/mask"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#CC0D0A1A"
+        android:visibility="gone" />
+
+    <FrameLayout
+        android:id="@+id/container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/transparent"
+        android:visibility="gone" />
+</FrameLayout>
