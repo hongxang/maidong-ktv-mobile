@@ -30,7 +30,7 @@ android {
         }
         targetSdk 25
         // 手机版独立包名（与 TV 版 com.local.ktv 各自独立计数）；TV 版递增规则见 maidong-ktv-tv。
-        versionCode 4
+        versionCode 5
         versionName "2.1.9"
 
     }

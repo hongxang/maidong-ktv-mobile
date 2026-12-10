@@ -696,24 +696,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkAppUpdate(manual: Boolean) {
-        if (updateCheckStarted) return
-        updateCheckStarted = true
-        if (manual) toast("正在检查更新...")
-        AppUpdateManager.check(BuildConfig.VERSION_NAME) { result ->
-            main.post {
-                updateCheckStarted = false
-                result.onSuccess { release ->
-                    if (release == null) {
-                        if (manual) toast("当前已是最新版本 ${BuildConfig.VERSION_NAME}")
-                    } else {
-                        showAppUpdateDialog(release)
-                    }
-                }.onFailure { error ->
-                    Log.w(TAG, "Update check failed", error)
-                    if (manual) toast(error.message ?: "检查更新失败")
-                }
-            }
-        }
+        // 社区修改版禁用应用内更新：更新器拉取的是上游原版 APK，安装会覆盖本地全部移植与适配修复。
+        // 新版请从修改版仓库 GitHub Release 获取（hongxang/maidong-ktv-mobile）。
+        if (manual) toast("本版本为修改版，已禁用应用内更新，新版请从 GitHub 仓库获取")
     }
 
     private fun showAppUpdateDialog(release: AppUpdateManager.Release) {

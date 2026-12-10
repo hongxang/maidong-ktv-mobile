@@ -32,7 +32,19 @@ object IgebaApiClient {
             connection.setRequestProperty("User-Agent", USER_AGENT)
             IgebaAccount.attach(connection)
             connection.outputStream.use { it.write(body) }
-            if (connection.responseCode !in 200..299) throw IOException("目录接口 HTTP ${connection.responseCode}")
+            val statusCode = connection.responseCode
+            if (statusCode !in 200..299) {
+                // i歌霸服务端风控（2026-11-12 实测）：旧登录会话一律 403，退出重登即恢复。
+                // 取地址等会话类请求遇 403 视为登录过期：自动退出账号，避免反复无效请求。
+                if (statusCode == 403 && address && IgebaAccount.session != null) {
+                    runCatching { IgebaAccount.logout() }
+                    throw IOException("登录状态已过期，已自动退出账号，请重新登录")
+                }
+                if (statusCode == 403 && !address) {
+                    throw IOException("歌源目录暂时受限（HTTP 403），请稍后重试或更换网络")
+                }
+                throw IOException("目录接口 HTTP $statusCode")
+            }
             IgebaAccount.receive(connection)
             val result = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
             if (result.has("Result") && result.optInt("Result") < 0) {
